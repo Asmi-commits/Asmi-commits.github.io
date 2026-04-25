@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Asmita Pal · Data Analyst</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rajdhani:wght@400;500;600;700&family=JetBrains+Mono:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#05060f;--navy2:#090b1a;--cyan:#00f5ff;--pink:#ff2d78;--amber:#ffb800;--green:#39ff14;--white:#e8eaf6;--dim:#3a3d5c;--dim2:#6b6f8e;}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--navy);font-family:'Rajdhani',sans-serif;color:var(--white);overflow:hidden;height:100vh;width:100vw;cursor:none;}
+#cur{position:fixed;width:10px;height:10px;background:var(--cyan);border-radius:50%;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);box-shadow:0 0 8px var(--cyan),0 0 20px var(--cyan);transition:transform .08s;}
+.scanlines{position:fixed;inset:0;pointer-events:none;z-index:400;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.06) 2px,rgba(0,0,0,.06) 4px);}
+
+/* INTRO */
+#intro{position:fixed;inset:0;background:var(--navy);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:1000;transition:opacity .8s ease;}
+.intro-ver{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--dim2);letter-spacing:.3em;margin-bottom:36px;animation:flk 4s infinite;}
+.intro-name{font-family:'Press Start 2P',monospace;font-size:clamp(16px,3vw,30px);color:var(--cyan);text-shadow:0 0 20px var(--cyan),0 0 60px rgba(0,245,255,.3);margin-bottom:10px;animation:flk 3s infinite;}
+.intro-role{font-family:'JetBrains Mono',monospace;font-size:clamp(9px,1.4vw,13px);color:var(--pink);letter-spacing:.3em;margin-bottom:44px;}
+.intro-stats{display:flex;gap:32px;margin-bottom:44px;flex-wrap:wrap;justify-content:center;}
+.stat-pill{font-family:'JetBrains Mono',monospace;font-size:11px;padding:8px 16px;border:1px solid var(--dim);border-radius:2px;color:var(--dim2);text-align:center;line-height:1.6;}
+.stat-pill strong{display:block;font-size:13px;color:var(--amber);}
+.start-btn{font-family:'Press Start 2P',monospace;font-size:clamp(8px,1.1vw,11px);padding:18px 40px;border:2px solid var(--cyan);background:transparent;color:var(--cyan);cursor:pointer;letter-spacing:.1em;position:relative;overflow:hidden;transition:all .3s;animation:pulse-b 2s infinite;}
+.start-btn::before{content:'';position:absolute;inset:0;background:var(--cyan);opacity:0;transition:opacity .3s;}
+.start-btn:hover{color:var(--navy);}
+.start-btn:hover::before{opacity:1;}
+.start-btn span{position:relative;z-index:1;}
+.intro-hint{margin-top:24px;font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--dim2);letter-spacing:.12em;}
+
+/* GAME */
+#game{position:fixed;inset:0;display:none;}
+#bg-grid{position:absolute;inset:0;background:linear-gradient(rgba(0,245,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,245,255,.025) 1px,transparent 1px);background-size:55px 55px;animation:grid-s 1.4s linear infinite;}
+@keyframes grid-s{0%{background-position:0 0;}100%{background-position:0 55px;}}
+
+/* City layers */
+#city-far,#city-near{position:absolute;bottom:188px;left:0;right:0;overflow:hidden;}
+#city-far{height:100px;}
+#city-near{height:160px;}
+.bld{position:absolute;bottom:0;border-top:1px solid;border-left:1px solid;border-right:1px solid;}
+
+/* Strips */
+.strip{position:absolute;white-space:nowrap;font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.18em;opacity:.12;pointer-events:none;animation:strip-s linear infinite;}
+@keyframes strip-s{0%{transform:translateX(0);}100%{transform:translateX(-50%);}}
+
+/* Tracks */
+#tracks{position:absolute;bottom:0;left:0;right:0;height:188px;}
+.lane{position:absolute;left:0;right:0;height:45px;border-top:1px solid;transition:opacity .3s,background .3s;}
+.lane[data-t="0"]{bottom:140px;border-color:var(--cyan);background:linear-gradient(transparent,rgba(0,245,255,.03));}
+.lane[data-t="1"]{bottom:94px;border-color:var(--green);background:linear-gradient(transparent,rgba(57,255,20,.03));}
+.lane[data-t="2"]{bottom:47px;border-color:var(--pink);background:linear-gradient(transparent,rgba(255,45,120,.03));}
+.lane[data-t="3"]{bottom:0;border-color:var(--amber);background:linear-gradient(transparent,rgba(255,184,0,.03));}
+.lane{opacity:.35;}
+.lane.active{opacity:1;}
+.lane-lbl{position:absolute;right:16px;top:50%;transform:translateY(-50%);font-family:'JetBrains Mono',monospace;font-size:8px;letter-spacing:.15em;font-weight:700;}
+.lane[data-t="0"] .lane-lbl{color:var(--cyan);}
+.lane[data-t="1"] .lane-lbl{color:var(--green);}
+.lane[data-t="2"] .lane-lbl{color:var(--pink);}
+.lane[data-t="3"] .lane-lbl{color:var(--amber);}
+
+#ground{position:absolute;bottom:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--cyan),var(--pink),var(--amber),var(--green),var(--cyan));background-size:400%;animation:gnd 3s linear infinite;box-shadow:0 0 12px rgba(0,245,255,.5);}
+@keyframes gnd{0%{background-position:0%;}100%{background-position:400%;}}
+
+/* Character */
+#char{position:absolute;left:110px;z-index:10;transition:bottom .12s cubic-bezier(.25,.46,.45,.94);}
+.char-body{animation:run .28s steps(2) infinite;}
+@keyframes run{0%,100%{transform:translateY(0);}50%{transform:translateY(-2px);}}
+
+/* Obstacles */
+.obs{position:absolute;font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;border:1px solid;border-radius:3px;padding:5px 9px;display:flex;align-items:center;gap:5px;animation:obs-bob .9s ease-in-out infinite alternate;white-space:nowrap;}
+@keyframes obs-bob{0%{transform:translateY(0);}100%{transform:translateY(-5px);}}
+
+/* Coins */
+.coin{position:absolute;width:24px;height:24px;border-radius:50%;border:2px solid;display:flex;align-items:center;justify-content:center;font-family:'Press Start 2P',monospace;font-size:5px;text-align:center;line-height:1.2;cursor:pointer;animation:cglow 1.4s ease-in-out infinite alternate;}
+@keyframes cglow{0%{box-shadow:0 0 4px currentColor;}100%{box-shadow:0 0 18px currentColor,0 0 32px currentColor;}}
+
+/* Cards */
+.info-card{position:absolute;top:68px;font-family:'JetBrains Mono',monospace;font-size:9px;border:1px solid;border-radius:2px;padding:8px 12px;max-width:220px;line-height:1.7;white-space:normal;pointer-events:none;animation:card-in .25s ease;}
+@keyframes card-in{0%{opacity:0;transform:translateY(4px);}100%{opacity:1;transform:translateY(0);}}
+
+/* HUD */
+#hud{position:fixed;top:0;left:0;right:0;height:52px;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:0 20px;background:linear-gradient(rgba(5,6,15,.96),transparent);border-bottom:1px solid rgba(0,245,255,.08);}
+#hud-name{font-family:'Press Start 2P',monospace;font-size:clamp(6px,.9vw,9px);color:var(--cyan);text-shadow:0 0 10px var(--cyan);}
+#hud-track{font-family:'JetBrains Mono',monospace;font-size:clamp(8px,1vw,11px);letter-spacing:.18em;}
+#hud-right{display:flex;gap:20px;align-items:center;}
+#hud-coins{font-family:'Press Start 2P',monospace;font-size:clamp(6px,.85vw,9px);color:var(--amber);}
+#hud-score{font-family:'Press Start 2P',monospace;font-size:clamp(6px,.85vw,9px);color:var(--white);}
+
+/* Popup */
+#popup{position:fixed;inset:0;background:rgba(5,6,15,.93);display:none;align-items:center;justify-content:center;z-index:800;backdrop-filter:blur(10px);}
+#popup.show{display:flex;}
+.pop-card{background:var(--navy2);border:1px solid var(--cyan);width:min(680px,93vw);max-height:88vh;overflow-y:auto;padding:36px 40px;position:relative;box-shadow:0 0 50px rgba(0,245,255,.12),inset 0 0 30px rgba(0,245,255,.02);}
+.pop-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--cyan),var(--pink),var(--amber));}
+.pop-close{position:absolute;top:14px;right:16px;font-family:'Press Start 2P',monospace;font-size:8px;color:var(--dim2);cursor:pointer;border:1px solid var(--dim);padding:6px 10px;background:transparent;transition:all .2s;}
+.pop-close:hover{color:var(--pink);border-color:var(--pink);}
+.pop-badge{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.2em;padding:4px 10px;display:inline-block;margin-bottom:18px;border-radius:1px;}
+.pop-title{font-family:'Rajdhani',sans-serif;font-size:clamp(22px,3vw,30px);font-weight:700;line-height:1.2;margin-bottom:6px;}
+.pop-meta{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--dim2);margin-bottom:22px;letter-spacing:.04em;}
+.pop-body{font-size:16px;line-height:1.9;}
+.pop-body ul{list-style:none;padding:0;}
+.pop-body li{padding:8px 0 8px 22px;border-bottom:1px solid rgba(255,255,255,.04);position:relative;}
+.pop-body li::before{content:'▸';position:absolute;left:0;color:var(--cyan);}
+.pop-tags{display:flex;flex-wrap:wrap;gap:7px;margin-top:20px;}
+.tag{font-family:'JetBrains Mono',monospace;font-size:9px;padding:4px 9px;border:1px solid var(--dim);color:var(--dim2);letter-spacing:.1em;}
+.pop-link{display:inline-block;margin-top:18px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--cyan);text-decoration:none;border-bottom:1px solid var(--cyan);padding-bottom:2px;transition:color .2s;}
+.pop-link:hover{color:var(--pink);border-color:var(--pink);}
+
+/* Controls hint */
+#ctrl-hint{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--dim2);z-index:100;transition:opacity .6s;}
+.kb{border:1px solid var(--dim);padding:3px 7px;border-radius:2px;color:var(--white);}
+
+/* Pause banner */
+#pause-banner{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);font-family:'Press Start 2P',monospace;font-size:clamp(14px,2.5vw,24px);color:var(--cyan);text-shadow:0 0 30px var(--cyan);z-index:600;display:none;animation:flk 1s infinite;}
+
+/* Collected toast */
+#toast{position:fixed;top:64px;left:50%;transform:translateX(-50%);font-family:'Press Start 2P',monospace;font-size:8px;padding:10px 18px;background:var(--navy2);border:1px solid var(--amber);color:var(--amber);z-index:700;display:none;white-space:nowrap;}
+
+/* Track flash */
+#tflash{position:fixed;inset:0;pointer-events:none;z-index:50;opacity:0;transition:opacity .08s;}
+
+/* Contact end screen */
+#endscreen{position:fixed;inset:0;background:var(--navy);display:none;flex-direction:column;align-items:center;justify-content:center;z-index:900;}
+#endscreen h2{font-family:'Press Start 2P',monospace;font-size:clamp(12px,2vw,20px);color:var(--cyan);text-shadow:0 0 20px var(--cyan);margin-bottom:16px;}
+#endscreen p{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--dim2);margin-bottom:40px;letter-spacing:.08em;text-align:center;line-height:2;}
+.contact-links{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;margin-bottom:32px;}
+.clink{font-family:'JetBrains Mono',monospace;font-size:11px;padding:12px 24px;border:1px solid;text-decoration:none;letter-spacing:.1em;transition:all .2s;}
+.clink:hover{background:rgba(255,255,255,.05);}
+.play-again{font-family:'Press Start 2P',monospace;font-size:9px;padding:14px 28px;border:1px solid var(--dim2);background:transparent;color:var(--dim2);cursor:pointer;letter-spacing:.08em;transition:all .2s;}
+.play-again:hover{border-color:var(--cyan);color:var(--cyan);}
+
+/* Mobile */
+#mctrl{position:fixed;bottom:16px;right:16px;display:none;flex-direction:column;gap:8px;z-index:200;}
+.mb{width:42px;height:42px;background:rgba(0,245,255,.08);border:1px solid rgba(0,245,255,.3);border-radius:4px;color:var(--cyan);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+
+@keyframes flk{0%,100%{opacity:1;}93%{opacity:1;}94%{opacity:.5;}97%{opacity:.8;}98%{opacity:1;}}
+@keyframes pulse-b{0%,100%{box-shadow:0 0 0 0 rgba(0,245,255,.4);}50%{box-shadow:0 0 0 8px rgba(0,245,255,0);}}
+</style>
+</head>
+<body>
+<div id="cur"></div>
+<div class="scanlines"></div>
+
+<!-- INTRO -->
+<div id="intro">
+  <div class="intro-ver">PORTFOLIO.EXE v2025.04</div>
+  <div class="intro-name">ASMITA PAL</div>
+  <div class="intro-role">DATA ANALYST · KOLKATA, INDIA</div>
+  <div class="intro-stats">
+    <div class="stat-pill"><strong>TOP 1.5%</strong>HackerRank ProjectEuler+</div>
+    <div class="stat-pill"><strong>RANK #83</strong>Zelestra × AWS ML</div>
+    <div class="stat-pill"><strong>TOP 5%</strong>Adobe GenSolve 2024</div>
+    <div class="stat-pill"><strong>500+</strong>DSA Problems Solved</div>
+  </div>
+  <button class="start-btn" onclick="startGame()"><span>▶ &nbsp;START RUN</span></button>
+  <div class="intro-hint">↑ ↓ SWITCH TRACK &nbsp;·&nbsp; SPACE JUMP &nbsp;·&nbsp; ENTER INSPECT &nbsp;·&nbsp; P PAUSE</div>
+</div>
+
+<!-- GAME -->
+<div id="game">
+  <div id="hud">
+    <div id="hud-name">ASMITA.PAL</div>
+    <div id="hud-track" style="color:var(--cyan)">// EDUCATION</div>
+    <div id="hud-right">
+      <div id="hud-coins">⬡ 0</div>
+      <div id="hud-score">0 M</div>
+    </div>
+  </div>
+
+  <div id="bg-grid"></div>
+  <div id="city-far"></div>
+  <div id="city-near"></div>
+  <div id="strip1" class="strip" style="top:68px;color:var(--cyan);animation-duration:18s;"></div>
+  <div id="strip2" class="strip" style="top:108px;color:var(--pink);animation-duration:26s;"></div>
+
+  <div id="tracks">
+    <div class="lane active" data-t="0"><div class="lane-lbl">EDUCATION</div></div>
+    <div class="lane" data-t="1"><div class="lane-lbl">SKILLS</div></div>
+    <div class="lane" data-t="2"><div class="lane-lbl">EXPERIENCE</div></div>
+    <div class="lane" data-t="3"><div class="lane-lbl">PROJECTS</div></div>
+  </div>
+  <div id="ground"></div>
+
+  <!-- Character SVG -->
+  <div id="char">
+    <div class="char-body">
+      <svg width="44" height="60" viewBox="0 0 11 15" xmlns="http://www.w3.org/2000/svg" style="image-rendering:pixelated;">
+        <!-- hair -->
+        <rect x="2" y="0" width="7" height="1" fill="#1a0040"/>
+        <rect x="1" y="1" width="9" height="3" fill="#2d0070"/>
+        <rect x="1" y="0" width="1" height="3" fill="#1a0040"/>
+        <rect x="9" y="0" width="1" height="3" fill="#1a0040"/>
+        <!-- face -->
+        <rect x="2" y="2" width="7" height="4" fill="#ffcba4"/>
+        <!-- eyes -->
+        <rect x="3" y="3" width="1" height="1" fill="#00f5ff"/>
+        <rect x="7" y="3" width="1" height="1" fill="#00f5ff"/>
+        <!-- mouth -->
+        <rect x="4" y="5" width="3" height="1" fill="#ff6b9d"/>
+        <!-- body - dark jacket with cyan trim -->
+        <rect x="2" y="6" width="7" height="5" fill="#080f24"/>
+        <rect x="2" y="6" width="1" height="5" fill="#00f5ff"/>
+        <rect x="8" y="6" width="1" height="5" fill="#00f5ff"/>
+        <rect x="3" y="6" width="5" height="1" fill="#00f5ff"/>
+        <!-- badge -->
+        <rect x="4" y="8" width="3" height="2" fill="#ff2d78"/>
+        <rect x="5" y="8" width="1" height="1" fill="#ffb800"/>
+        <!-- arms -->
+        <rect x="0" y="6" width="2" height="4" fill="#ffcba4"/>
+        <rect x="9" y="6" width="2" height="4" fill="#ffcba4"/>
+        <!-- hands holding laptop -->
+        <rect x="9" y="9" width="2" height="1" fill="#00f5ff"/>
+        <!-- legs -->
+        <rect x="2" y="11" width="3" height="4" fill="#0d1f3c"/>
+        <rect x="6" y="11" width="3" height="4" fill="#0d1f3c"/>
+        <!-- shoes -->
+        <rect x="2" y="14" width="3" height="1" fill="#ff2d78"/>
+        <rect x="6" y="14" width="3" height="1" fill="#ff2d78"/>
+      </svg>
+    </div>
+  </div>
+
+  <div id="tflash"></div>
+  <div id="ctrl-hint">
+    <span class="kb">↑↓</span>track
+    <span class="kb">SPACE</span>jump
+    <span class="kb">ENTER</span>inspect
+    <span class="kb">P</span>pause
+  </div>
+  <div id="pause-banner">// PAUSED</div>
+  <div id="toast"></div>
+  <div id="mctrl">
+    <button class="mb" ontouchstart="switchTrack(-1)">▲</button>
+    <button class="mb" ontouchstart="doJump()">●</button>
+    <button class="mb" ontouchstart="switchTrack(1)">▼</button>
+  </div>
+</div>
+
+<!-- POPUP -->
+<div id="popup">
+  <div class="pop-card">
+    <button class="pop-close" onclick="closePopup()">✕ CLOSE</button>
+    <div class="pop-badge" id="pop-badge"></div>
+    <div class="pop-title" id="pop-title"></div>
+    <div class="pop-meta" id="pop-meta"></div>
+    <div class="pop-body" id="pop-body"></div>
+    <div class="pop-tags" id="pop-tags"></div>
+    <div id="pop-link"></div>
+  </div>
+</div>
+
+<!-- END/CONTACT SCREEN -->
+<div id="endscreen">
+  <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--dim2);letter-spacing:.3em;margin-bottom:28px;">RUN COMPLETE</div>
+  <h2>LET'S CONNECT</h2>
+  <p>You've seen the data. Now let's talk.<br>Available for full-time roles in Data Analytics & ML.</p>
+  <div class="contact-links">
+    <a class="clink" href="mailto:asmita.pal851@gmail.com" style="border-color:var(--cyan);color:var(--cyan);">✉ asmita.pal851@gmail.com</a>
+    <a class="clink" href="https://linkedin.com/in/asmita-pal-8a6a48251" target="_blank" style="border-color:var(--pink);color:var(--pink);">in LinkedIn</a>
+    <a class="clink" href="https://github.com/Asmi-commits" target="_blank" style="border-color:var(--green);color:var(--green);">⌥ GitHub</a>
+  </div>
+  <button class="play-again" onclick="restartGame()">↺ PLAY AGAIN</button>
+</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────────
+const TRACKS=[
+  {name:'EDUCATION',color:'#00f5ff',label:'// EDUCATION'},
+  {name:'SKILLS',color:'#39ff14',label:'// SKILLS'},
+  {name:'EXPERIENCE',color:'#ff2d78',label:'// EXPERIENCE'},
+  {name:'PROJECTS',color:'#ffb800',label:'// PROJECTS'},
+];
+const BOTTOMS=[140,94,47,0]; // px from game bottom per track
+const CHAR_H=60;
+
+const CARDS=[
+  // track 0 – education
+  [
+  {
+    title:'Vellore Institute of Technology',
+    meta:'B.Tech · Computer Science · Oct 2022 – Present',
+    badge:'EDUCATION',badgeColor:'#00f5ff',
+    body:`<ul>
+      <li>CGPA <strong>8.3 / 10</strong> &nbsp;·&nbsp; Highest SGPA <strong>9.0</strong></li>
+      <li>Bachelor of Technology in Computer Science</li>
+      <li>Core focus: Data Structures, Algorithms, ML, Database Systems</li>
+      <li>Active in coding clubs and analytics community</li>
+    </ul>`,
+    tags:['Computer Science','ML','Algorithms','Databases'],link:null,
+  },
+  {
+    title:'Calcutta Girls\' High School',
+    meta:'ISC · Class XII · 2021 – 2022',
+    badge:'EDUCATION',badgeColor:'#00f5ff',
+    body:`<ul>
+      <li>ISC (Indian School Certificate) — Class XII</li>
+      <li>Aggregate Score: <strong>9.45 CGPA</strong></li>
+      <li>Science stream with Mathematics, Physics, Chemistry & Computer Science</li>
+    </ul>`,
+    tags:['ISC','Class XII','Science','Mathematics'],link:null,
+  },
+  {
+    title:'Calcutta Girls\' High School',
+    meta:'ICSE · Class X · 2019 – 2020',
+    badge:'EDUCATION',badgeColor:'#00f5ff',
+    body:`<ul>
+      <li>ICSE (Indian Certificate of Secondary Education) — Class X</li>
+      <li>Aggregate Score: <strong>9.56 CGPA</strong></li>
+      <li>Strong foundation in Sciences, Mathematics and English</li>
+    </ul>`,
+    tags:['ICSE','Class X','Mathematics','Sciences'],link:null,
+  },
+  ],
+  // track 1 – skills
+  [{
+    title:'Technical Stack',
+    meta:'Languages · Modeling · Visualization · Cloud',
+    badge:'SKILLS',badgeColor:'#39ff14',
+    body:`<ul>
+      <li><strong style="color:#39ff14">Languages:</strong> Python, SQL (PostgreSQL, MySQL), Excel</li>
+      <li><strong style="color:#39ff14">ML & Modeling:</strong> Pandas, NumPy, Scikit-learn, XGBoost, Regression, A/B Testing</li>
+      <li><strong style="color:#39ff14">Visualization:</strong> Power BI (DAX, Power Query), Tableau, Matplotlib, Seaborn, Plotly, Streamlit</li>
+      <li><strong style="color:#39ff14">DevOps & Cloud:</strong> Git, Docker, AWS (S3, Lambda), FastAPI, REST APIs</li>
+      <li><strong style="color:#39ff14">Certs:</strong> Microsoft PL-300 Power BI &nbsp;·&nbsp; PCAP Python (75%) &nbsp;·&nbsp; IBM Cybersecurity (85%)</li>
+    </ul>`,
+    tags:['Python','SQL','Power BI','XGBoost','FastAPI','Docker','AWS','Tableau'],link:null,
+  }],
+  // track 2 – experience
+  [{
+    title:'Illumia Solutions Pvt Ltd',
+    meta:'Data Analyst · Application Security · Dec 2025 – Present · Hybrid',
+    badge:'EXPERIENCE',badgeColor:'#ff2d78',
+    body:`<ul>
+      <li>Analyzed <strong>10,000+ daily security event logs</strong> using SQL & Python, uncovering attack patterns across 5 endpoints</li>
+      <li>Automated threat aggregation pipelines — cut manual reporting time by <strong>40%</strong>, enabling real-time dashboards</li>
+      <li>Optimized WAF firewall rules via EDA, reducing false positives by <strong>30%</strong> across OWASP Top 10</li>
+      <li>Delivered weekly reports with interactive visuals covering <strong>50+ threat incidents</strong> for executive decisions</li>
+    </ul>`,
+    tags:['Python','SQL','Pandas','Security Analytics','ETL','Power BI'],link:null,
+  }],
+  // track 3 – projects
+  [
+    {
+      title:'Global NexaFlow',
+      meta:'Logistics Analytics Dashboard · 2025',
+      badge:'PROJECTS',badgeColor:'#ffb800',
+      body:`<ul>
+        <li>Cleaned & transformed <strong>180,000+ global shipping records</strong> across 45 countries</li>
+        <li>Identified key delivery bottlenecks and cost drivers through EDA</li>
+        <li>Built Streamlit dashboard with <strong>8 visualizations</strong> — bar charts, heatmaps, geospatial maps</li>
+        <li>Drill-down analysis by region, carrier, and product category</li>
+      </ul>`,
+      tags:['Python','Pandas','Plotly','Folium','Streamlit'],link:'https://nexaflow-mu.vercel.app',
+    },
+    {
+      title:'OptiPrice',
+      meta:'Dynamic Pricing Engine · 2024',
+      badge:'PROJECTS',badgeColor:'#ffb800',
+      body:`<ul>
+        <li>XGBoost + regression on <strong>50,000+ product records</strong> — R² score of <strong>0.89</strong></li>
+        <li>Dockerized FastAPI deployment with PostgreSQL-backed storage</li>
+        <li>Handles <strong>100+ concurrent API requests</strong> for real-time predictions</li>
+      </ul>`,
+      tags:['XGBoost','Scikit-learn','FastAPI','Docker','PostgreSQL'],link:'https://optiprice1.onrender.com',
+    },
+    {
+      title:'FeeLens',
+      meta:'Credit Card Analytics · Power BI · 2025',
+      badge:'PROJECTS',badgeColor:'#ffb800',
+      body:`<ul>
+        <li>Analyzed fee structures of <strong>20+ credit cards</strong> via SQL & Python</li>
+        <li>Power BI dashboard with <strong>12 DAX measures</strong> & KPI cards for reward simulation</li>
+        <li>Reduced manual comparison effort by <strong>60%</strong></li>
+      </ul>`,
+      tags:['Python','SQL','Power BI','DAX','Scikit-learn'],link:'https://github.com/Asmi-commits/FeeLens',
+    },
+  ],
+];
+
+const COINS_DATA=[
+  {label:'1.5%',tip:'Top 1.5% — HackerRank ProjectEuler+ (3,532 / 243,493)',color:'#ffb800'},
+  {label:'#83',tip:'Global Rank 83/9,000 — Zelestra × AWS ML Ascend Challenge',color:'#00f5ff'},
+  {label:'TOP5',tip:'Top 5% — Adobe GenSolve 2024',color:'#ff2d78'},
+  {label:'500+',tip:'500+ DSA Problems — GFG · Codeforces · CodeChef · LeetCode',color:'#39ff14'},
+  {label:'PL300',tip:'Microsoft Power BI Data Analyst (PL-300) Certified',color:'#ffb800'},
+  {label:'PCAP',tip:'PCAP — Certified Python Programming (Score: 75%)',color:'#00f5ff'},
+  {label:'IBM',tip:'IBM Fundamentals of Cybersecurity (Score: 85%)',color:'#ff2d78'},
+];
+
+const OBS_LABELS=[
+  {t:'BUG',c:'#ff2d78'},{t:'NULL',c:'#ff2d78'},{t:'404',c:'#ffb800'},
+  {t:'MERGE CONFLICT',c:'#ff2d78'},{t:'OOM',c:'#ffb800'},{t:'TIMEOUT',c:'#ff2d78'},
+  {t:'NaN',c:'#ffb800'},{t:'OVERFITTING',c:'#ff2d78'},{t:'DEADLOCK',c:'#ffb800'},
+];
+
+const STRIP_TEXT='PYTHON · SQL · POWER BI · XGBOOST · PANDAS · NUMPY · DOCKER · FASTAPI · TABLEAU · STREAMLIT · AWS · SKLEARN · ';
+
+// ── STATE ─────────────────────────────────────────────────────────────────────
+let track=0,score=0,coins=0,speed=3.5,running=false,paused=false;
+let jumping=false,jumpVel=0,charBottom=0;
+let raf=null,lastTime=0,elapsed=0;
+let obstacles=[],coinEls=[],infoCards=[];
+let cardPtrs=[0,0,0,0];
+let collectedCoins=new Set();
+let nextObsDist=0,nextCoinDist=0,nextCardDist=0;
+let totalDist=0;
+let endShown=false;
+let obsPool=[],coinPool=[],cardPool=[];
+
+const GH=188; // ground height area
+const VH=()=>window.innerHeight;
+const VW=()=>window.innerWidth;
+
+// ── CURSOR ────────────────────────────────────────────────────────────────────
+const curEl=document.getElementById('cur');
+document.addEventListener('mousemove',e=>{curEl.style.left=e.clientX+'px';curEl.style.top=e.clientY+'px';});
+
+// ── CITY BUILDER ──────────────────────────────────────────────────────────────
+function buildCities(){
+  const far=document.getElementById('city-far');
+  const near=document.getElementById('city-near');
+  const bldColors=[['#00f5ff','rgba(0,245,255,.4)'],['#ff2d78','rgba(255,45,120,.4)'],['#ffb800','rgba(255,184,0,.4)'],['#39ff14','rgba(57,255,20,.4)']];
+  for(let layer=0;layer<2;layer++){
+    const container=layer===0?far:near;
+    const count=layer===0?30:18;
+    const minH=layer===0?40:80,maxH=layer===0?90:155;
+    const minW=layer===0?30:50,maxW=layer===0?70:110;
+    const spd=layer===0?'28s':'14s';
+    const wrap=document.createElement('div');
+    wrap.style.cssText=`position:absolute;bottom:0;left:0;display:flex;animation:strip-s ${spd} linear infinite;`;
+    let x=0;
+    for(let i=0;i<count*2;i++){
+      const h=minH+Math.random()*(maxH-minH);
+      const w=minW+Math.random()*(maxW-minW);
+      const gap=layer===0?4+Math.random()*20:8+Math.random()*30;
+      const ci=Math.floor(Math.random()*bldColors.length);
+      const b=document.createElement('div');
+      b.className='bld';
+      b.style.cssText=`left:${x}px;width:${w}px;height:${h}px;border-color:${bldColors[ci][1]};`;
+      // windows
+      const wrows=Math.floor(h/18),wcols=Math.floor(w/14);
+      for(let r=0;r<wrows;r++)for(let c=0;c<wcols;c++){
+        if(Math.random()<.4){
+          const win=document.createElement('div');
+          win.style.cssText=`position:absolute;width:5px;height:6px;background:${Math.random()<.5?bldColors[ci][0]:'rgba(255,255,255,.15)'};left:${4+c*11}px;top:${6+r*14}px;opacity:${.3+Math.random()*.7};`;
+          b.appendChild(win);
+        }
+      }
+      wrap.appendChild(b);
+      x+=w+gap;
+    }
+    container.appendChild(wrap);
+  }
+}
+
+// ── STRIPS ────────────────────────────────────────────────────────────────────
+function initStrips(){
+  document.getElementById('strip1').textContent=STRIP_TEXT+STRIP_TEXT;
+  document.getElementById('strip2').textContent=STRIP_TEXT.split('').reverse().join('')+STRIP_TEXT.split('').reverse().join('');
+}
+
+// ── CHARACTER POSITION ────────────────────────────────────────────────────────
+function charTargetBottom(){return BOTTOMS[track]+GH+4;}
+function updateCharPos(){
+  const char=document.getElementById('char');
+  const b=charBottom+GH;
+  char.style.bottom=b+'px';
+}
+
+// ── TRACK SWITCH ──────────────────────────────────────────────────────────────
+function switchTrack(dir){
+  if(!running||paused)return;
+  const nt=Math.max(0,Math.min(3,track+dir));
+  if(nt===track)return;
+  track=nt;
+  document.querySelectorAll('.lane').forEach(l=>l.classList.toggle('active',+l.dataset.t===track));
+  const ti=TRACKS[track];
+  document.getElementById('hud-track').textContent=ti.label;
+  document.getElementById('hud-track').style.color=ti.color;
+  const flash=document.getElementById('tflash');
+  flash.style.background=ti.color;
+  flash.style.opacity='.07';
+  setTimeout(()=>flash.style.opacity='0',120);
+  showInfoCard();
+}
+
+// ── JUMP ─────────────────────────────────────────────────────────────────────
+function doJump(){
+  if(!running||paused||jumping)return;
+  jumping=true;jumpVel=13;
+}
+
+// ── INFO CARD (track peek) ────────────────────────────────────────────────────
+let infoCardEl=null,infoCardTimer=null;
+function showInfoCard(){
+  if(infoCardEl){infoCardEl.remove();infoCardEl=null;}
+  clearTimeout(infoCardTimer);
+  const items=CARDS[track];
+  const item=items[cardPtrs[track]%items.length];
+  const div=document.createElement('div');
+  div.className='info-card';
+  div.style.cssText=`left:170px;border-color:${TRACKS[track].color};background:rgba(9,11,26,.92);color:${TRACKS[track].color};`;
+  div.innerHTML=`<div style="font-family:'Press Start 2P',monospace;font-size:7px;margin-bottom:5px;">${item.title.substring(0,28)}${item.title.length>28?'…':''}</div><div style="font-size:9px;color:#6b6f8e;">${item.meta.substring(0,50)}</div><div style="margin-top:5px;font-size:8px;color:#3a3d5c;">ENTER to inspect</div>`;
+  document.getElementById('game').appendChild(div);
+  infoCardEl=div;
+  infoCardTimer=setTimeout(()=>{if(infoCardEl){infoCardEl.style.opacity='0';infoCardEl.style.transition='opacity .4s';setTimeout(()=>{if(infoCardEl){infoCardEl.remove();infoCardEl=null;}},400);}},3500);
+}
+
+// ── SPAWN OBSTACLE ────────────────────────────────────────────────────────────
+function spawnObs(){
+  const lane=Math.floor(Math.random()*4);
+  const od=OBS_LABELS[Math.floor(Math.random()*OBS_LABELS.length)];
+  const div=document.createElement('div');
+  div.className='obs';
+  div.style.cssText=`right:-200px;bottom:${BOTTOMS[lane]+GH+6}px;border-color:${od.c};color:${od.c};`;
+  div.innerHTML=`<span style="font-size:14px">${lane===0?'📘':lane===1?'⚡':lane===2?'🔒':'🧪'}</span>${od.t}`;
+  div.dataset.lane=lane;
+  document.getElementById('game').appendChild(div);
+  obstacles.push({el:div,x:VW()+200,lane});
+}
+
+// ── SPAWN COIN ────────────────────────────────────────────────────────────────
+function spawnCoin(){
+  const ci=Math.floor(Math.random()*COINS_DATA.length);
+  if(collectedCoins.size===COINS_DATA.length)return;
+  const cd=COINS_DATA[ci];
+  const lane=Math.floor(Math.random()*4);
+  const div=document.createElement('div');
+  div.className='coin';
+  div.style.cssText=`right:-50px;bottom:${BOTTOMS[lane]+GH+14}px;border-color:${cd.color};color:${cd.color};`;
+  div.textContent=cd.label;
+  div.dataset.idx=ci;
+  div.dataset.lane=lane;
+  div.addEventListener('click',()=>collectCoin(ci,cd));
+  document.getElementById('game').appendChild(div);
+  coinEls.push({el:div,x:VW()+50,lane,idx:ci});
+}
+
+function collectCoin(idx,cd){
+  if(collectedCoins.has(idx))return;
+  collectedCoins.add(idx);
+  coins++;
+  document.getElementById('hud-coins').textContent=`⬡ ${coins}`;
+  showToast(cd.tip);
+  if(coins===COINS_DATA.length&&!endShown)showEndscreen();
+}
+
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;
+  t.style.display='block';
+  setTimeout(()=>t.style.display='none',3000);
+}
+
+// ── POPUP ─────────────────────────────────────────────────────────────────────
+function openPopup(){
+  if(!running||endShown)return;
+  paused=true;
+  document.getElementById('pause-banner').style.display='none';
+  const items=CARDS[track];
+  const item=items[cardPtrs[track]%items.length];
+  cardPtrs[track]++;
+  const ti=TRACKS[track];
+  const badge=document.getElementById('pop-badge');
+  badge.textContent=item.badge;
+  badge.style.cssText=`background:rgba(0,0,0,.3);border:1px solid ${item.badgeColor};color:${item.badgeColor};`;
+  document.getElementById('pop-title').textContent=item.title;
+  document.getElementById('pop-meta').textContent=item.meta;
+  document.getElementById('pop-body').innerHTML=item.body;
+  const tagsEl=document.getElementById('pop-tags');
+  tagsEl.innerHTML=item.tags.map(t=>`<span class="tag">${t}</span>`).join('');
+  const linkEl=document.getElementById('pop-link');
+  linkEl.innerHTML=item.link?`<a class="pop-link" href="${item.link}" target="_blank">↗ ${item.link}</a>`:'';
+  document.getElementById('popup').classList.add('show');
+}
+
+function closePopup(){
+  document.getElementById('popup').classList.remove('show');
+  paused=false;
+}
+
+// ── END SCREEN ────────────────────────────────────────────────────────────────
+function showEndscreen(){
+  endShown=true;running=false;
+  cancelAnimationFrame(raf);
+  setTimeout(()=>{
+    document.getElementById('endscreen').style.display='flex';
+  },800);
+}
+
+function restartGame(){
+  document.getElementById('endscreen').style.display='none';
+  document.getElementById('game').style.display='none';
+  track=0;score=0;coins=0;speed=3.5;
+  running=false;paused=false;jumping=false;jumpVel=0;charBottom=0;
+  obstacles=[];coinEls=[];infoCards=[];
+  cardPtrs=[0,0,0,0];
+  collectedCoins=new Set();
+  nextObsDist=0;nextCoinDist=0;nextCardDist=0;
+  totalDist=0;endShown=false;elapsed=0;lastTime=0;
+  document.getElementById('hud-coins').textContent='⬡ 0';
+  document.getElementById('hud-score').textContent='0 M';
+  document.querySelectorAll('.obs,.coin,.info-card').forEach(e=>e.remove());
+  document.getElementById('intro').style.opacity='1';
+  document.getElementById('intro').style.display='flex';
+}
+
+// ── MAIN LOOP ─────────────────────────────────────────────────────────────────
+function loop(ts){
+  if(!running){raf=requestAnimationFrame(loop);return;}
+  if(paused){lastTime=ts;raf=requestAnimationFrame(loop);return;}
+  const dt=lastTime?Math.min((ts-lastTime)/16.67,3):1;
+  lastTime=ts;
+  elapsed+=dt;
+
+  // score
+  totalDist+=speed*dt;
+  score=Math.floor(totalDist/100);
+  if(score%10===0&&score>0)speed=Math.min(3.5+score/60,9);
+  document.getElementById('hud-score').textContent=score+' M';
+
+  // jump physics
+  if(jumping){
+    jumpVel-=0.9*dt;
+    charBottom+=jumpVel*dt;
+    if(charBottom<=0){charBottom=0;jumping=false;jumpVel=0;}
+  }
+
+  // character bottom = track bottom + jump offset
+  const baseB=BOTTOMS[track];
+  const char=document.getElementById('char');
+  char.style.bottom=(baseB+GH+charBottom)+'px';
+
+  // spawn
+  nextObsDist-=speed*dt;
+  nextCoinDist-=speed*dt;
+  if(nextObsDist<=0){spawnObs();nextObsDist=280+Math.random()*340;}
+  if(nextCoinDist<=0){spawnCoin();nextCoinDist=200+Math.random()*300;}
+
+  // move obstacles
+  const charLeft=110,charRight=154,charH=60;
+  const charB=baseB+GH+charBottom;
+  for(let i=obstacles.length-1;i>=0;i--){
+    const o=obstacles[i];
+    o.x-=speed*dt;
+    o.el.style.right=(VW()-o.x-o.el.offsetWidth)+'px';
+    // collision check
+    const oRight=o.x+o.el.offsetWidth;
+    const oLeft=o.x;
+    const oB=BOTTOMS[o.lane]+GH;
+    const oT=oB+o.el.offsetHeight;
+    if(oRight>charLeft&&oLeft<charRight&&o.lane===track&&charB<oT&&charB+charH>oB){
+      // hit — flash and remove obs, small speed penalty
+      o.el.style.opacity='0';
+      obstacles.splice(i,1);o.el.remove();
+      const f=document.getElementById('tflash');
+      f.style.background='#ff2d78';f.style.opacity='.15';
+      setTimeout(()=>f.style.opacity='0',150);
+      speed=Math.max(3,speed-0.5);
+      continue;
+    }
+    if(o.x<-300){obstacles.splice(i,1);o.el.remove();}
+  }
+
+  // move coins
+  for(let i=coinEls.length-1;i>=0;i--){
+    const c=coinEls[i];
+    c.x-=speed*dt;
+    c.el.style.right=(VW()-c.x-24)+'px';
+    // collect on overlap
+    const cB=BOTTOMS[c.lane]+GH+14;
+    if(c.x<charRight&&c.x+24>charLeft&&c.lane===track&&Math.abs(cB-charB)<50){
+      collectCoin(c.idx,COINS_DATA[c.idx]);
+      coinEls.splice(i,1);c.el.remove();continue;
+    }
+    if(c.x<-100){coinEls.splice(i,1);c.el.remove();}
+  }
+
+  // hint fade
+  if(elapsed>200)document.getElementById('ctrl-hint').style.opacity='0';
+
+  raf=requestAnimationFrame(loop);
+}
+
+// ── START ─────────────────────────────────────────────────────────────────────
+function startGame(){
+  const intro=document.getElementById('intro');
+  intro.style.opacity='0';
+  setTimeout(()=>{
+    intro.style.display='none';
+    document.getElementById('game').style.display='block';
+    if(/Mobi|Android/i.test(navigator.userAgent))document.getElementById('mctrl').style.display='flex';
+    running=true;
+    charBottom=0;
+    nextObsDist=500;nextCoinDist=320;
+    updateCharPos();
+    showInfoCard();
+    raf=requestAnimationFrame(loop);
+  },800);
+}
+
+// ── KEYS ──────────────────────────────────────────────────────────────────────
+document.addEventListener('keydown',e=>{
+  if(e.code==='ArrowUp'||e.code==='KeyW'){e.preventDefault();switchTrack(-1);}
+  else if(e.code==='ArrowDown'||e.code==='KeyS'){e.preventDefault();switchTrack(1);}
+  else if(e.code==='Space'){e.preventDefault();doJump();}
+  else if(e.code==='Enter'){e.preventDefault();openPopup();}
+  else if(e.code==='KeyP'){
+    if(!running)return;
+    paused=!paused;
+    document.getElementById('pause-banner').style.display=paused?'block':'none';
+  }
+  else if(e.code==='Escape'){closePopup();}
+});
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+buildCities();
+initStrips();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
